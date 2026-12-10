@@ -1,0 +1,13 @@
+{
+  "name": "actitud-deportiva-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor de carreras en linea de ACTITUD DEPORTIVA 3D",
+  "main": "servidor-multijugador.cjs",
+  "scripts": {
+    "start": "node servidor-multijugador.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
