@@ -1562,6 +1562,7 @@ const reloj=new THREE.Clock();
 let energia=100,mejorVuelta=Infinity,ultimaVuelta=0,tiempoInicioVuelta=0,vueltasAnteriores=0;
 let enCuenta=false,cuenta=0,ultimoBeep=99,yaDisparado=false,tiempoGlobal=0,tiempoAviso=0,refuerzoPublico=0,proximoGrito=5;
 let enMenu=true,puntosJugador=0,registrosVuelta={},temperaturaBase=22,temperaturaActual=22,proximoCambioClima=15;
+let ordenLlegada=[];
 const entradas=[];
 const textoAvisoBase='PISTA 200 m · ACTITUD DEPORTIVA';
 const posicionInicioCuenta=new THREE.Vector3();
@@ -2439,7 +2440,7 @@ function manejarMensajeOnline(m){
  }
  if(m.t==='fin'&&online.activo&&m.de!==online.id){
   const rival=rivales.find(r=>r.remoto&&r.oid===m.de);
-  if(rival&&rival.estado!=='ELIMINADO'){rival.estado='TERMINADO';rival.velocidad=0}
+  if(rival&&rival.estado!=='ELIMINADO'){rival.estado='TERMINADO';rival.velocidad=0;registrarLlegada(rival)}
   const jugador=online.jugadores.find(j=>j.id===m.de);
   if(jugador&&!enMenu)mostrarAviso(jugador.nombre+' TERMINÓ '+m.pos+'º',2);
   return;
@@ -2567,7 +2568,7 @@ function actualizarRemotos(delta){
    r.vueltaAnterior=vueltaR;
    if(r.estado==='ELIMINADO')return;
   }
-  if(r.estado==='COMPITIENDO'&&vueltaR>=vueltasPorCarrera){r.estado='TERMINADO';r.velocidad=0}
+  if(r.estado==='COMPITIENDO'&&vueltaR>=vueltasPorCarrera){r.estado='TERMINADO';r.velocidad=0;registrarLlegada(r)}
   colocarPatinador(r.modelo,r.progreso,r.carril);
   animarRival(r,delta);
  });
@@ -3079,7 +3080,7 @@ function actualizarInteligencia(delta){
    r.vueltaAnterior=vueltaR;
    if(r.estado==='ELIMINADO')return;
   }
-  if(r.estado==='COMPITIENDO'&&vueltaR>=vueltasPorCarrera){r.estado='TERMINADO';r.velocidad=0}
+  if(r.estado==='COMPITIENDO'&&vueltaR>=vueltasPorCarrera){r.estado='TERMINADO';r.velocidad=0;registrarLlegada(r)}
   colocarPatinador(r.modelo,r.progreso,r.carril);
   animarRival(r,delta);
  });
@@ -3190,13 +3191,20 @@ function actualizarJugador(delta){
 // CLASIFICACIÓN Y REGLAS DE PRUEBA
 function listarParticipantes(){
  return [
-  {nombre:nombreJugadorCarrera(),jugador:true,progreso:angulo,caidas:caidasJugador,puntos:puntosJugador,eliminado:estadoJugador==='ELIMINADO'},
-  ...rivales.map(r=>({nombre:r.nombre,jugador:false,progreso:r.progreso,caidas:r.caidas,puntos:r.puntos||0,eliminado:r.estado==='ELIMINADO'}))
+  {nombre:nombreJugadorCarrera(),jugador:true,progreso:angulo,caidas:caidasJugador,puntos:puntosJugador,eliminado:estadoJugador==='ELIMINADO',llegada:ordenLlegada.indexOf('jugador')},
+  ...rivales.map(r=>({nombre:r.nombre,jugador:false,progreso:r.progreso,caidas:r.caidas,puntos:r.puntos||0,eliminado:r.estado==='ELIMINADO',llegada:ordenLlegada.indexOf(r)}))
  ];
+}
+function registrarLlegada(p){
+ if(p===null||p===undefined)return;
+ if(ordenLlegada.indexOf(p)<0)ordenLlegada.push(p);
 }
 function ordenarParticipantes(lista){
  return lista.sort((a,b)=>{
   if(a.eliminado!==b.eliminado)return a.eliminado?1:-1;
+  if(a.llegada>=0&&b.llegada>=0)return a.llegada-b.llegada;
+  if(a.llegada>=0)return -1;
+  if(b.llegada>=0)return 1;
   return b.progreso-a.progreso;
  });
 }
@@ -3431,6 +3439,7 @@ function finalizarCarrera(motivo='META'){
  carreraTerminada=true;carreraIniciada=false;velocidad=0;impulso=0;
  if(motivo==='ELIMINADO')golpeCaida(.6);else fanfarriaFinal();
  refuerzoPublico=Math.max(refuerzoPublico,1.2);
+ if(motivo!=='ELIMINADO')registrarLlegada('jugador');
  let participantes=ordenarParticipantes(listarParticipantes());
  // Bonus de llegada de la prueba por puntos: 3, 2 y 1 al podio.
  if(tipoPrueba==='puntos'&&motivo!=='ELIMINADO'){
@@ -3500,7 +3509,7 @@ function comprobarFinal(){
 }
 function reiniciarEstadoCarrera(){
  velocidad=0;limiteLineaSuave=velocidadMaximaJugador();tiempo=0;vueltas=0;carril=2;carrilObjetivo=2;impulso=0;angulo=0;posicion=1;tiempoImpulso=0;tiempoPresentacion=0;caidasJugador=0;tiempoCaidaJugador=0;proteccionJugador=0;estadoJugador='COMPITIENDO';rebufoJugador=false;tiempoRebufo=0;
- energia=100;mejorVuelta=Infinity;ultimaVuelta=0;tiempoInicioVuelta=0;vueltasAnteriores=0;enCuenta=false;cuenta=0;yaDisparado=false;tiempoAviso=0;refuerzoPublico=0;puntosJugador=0;registrosVuelta={};proximoCambioClima=12+Math.random()*10;proximoGrito=4;proximoConsejo=14;
+ energia=100;mejorVuelta=Infinity;ultimaVuelta=0;tiempoInicioVuelta=0;vueltasAnteriores=0;enCuenta=false;cuenta=0;yaDisparado=false;tiempoAviso=0;refuerzoPublico=0;puntosJugador=0;registrosVuelta={};ordenLlegada=[];proximoCambioClima=12+Math.random()*10;proximoGrito=4;proximoConsejo=14;
  golpesJugador=0;tiempoContactoJugador=0;tiempoAtaque=0;trenJugador=null;enTrenAnterior=false;rebufoLider=null;graciaRebufo=0;
  carreraIniciada=false;carreraTerminada=false;
  camara.fov=65;camara.updateProjectionMatrix();
