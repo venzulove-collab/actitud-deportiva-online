@@ -54,6 +54,7 @@ h2{color:#45e477;font-size:17px;margin:0 0 10px}
 #btnReiniciar{background:rgba(69,228,119,.16);border:1px solid #45e477;color:#fff;padding:12px 10px;border-radius:8px;font-weight:bold}
 #menuCarrera{display:none;position:absolute;inset:0;z-index:30;background:rgba(4,10,16,.94);overflow-y:auto;padding:16px 14px 44px}
 #menuCarrera.activo{display:block}
+#btnDescargarApp{display:none;max-width:420px;margin:0 auto 12px;text-align:center;padding:11px 14px;border-radius:10px;border:1px solid #45e477;background:rgba(69,228,119,.14);color:#fff;font-size:11px;font-weight:bold;text-decoration:none}
 .cabeceraCarrera{max-width:1020px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cabeceraCarrera h2{font-size:18px;margin:0}
 #clubNombre{font-size:10px;color:#9fb4c4;letter-spacing:1px}
@@ -86,6 +87,7 @@ h2{color:#45e477;font-size:17px;margin:0 0 10px}
 .cabeceraBotones{display:flex;gap:6px;align-items:center}
 .cabeceraBotones button{padding:8px 10px;border-radius:8px;border:1px solid #45e477;background:rgba(69,228,119,.14);color:#fff;font-size:10px;font-weight:bold;cursor:pointer}
 #btnOnline{border-color:#4db8ff;background:rgba(77,184,255,.14);color:#cfeaff}
+#btnSalirJuego{border-color:#ff4d4d;background:rgba(255,77,77,.15);color:#fff}
 .ventanaCarrera{display:none;position:absolute;inset:0;z-index:45;background:rgba(3,8,13,.97);overflow-y:auto;padding:16px 14px 44px}
 .ventanaCarrera.activo{display:block}
 .ventanaCabecera{max-width:1020px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -145,12 +147,12 @@ h2{color:#45e477;font-size:17px;margin:0 0 10px}
 #panel{min-width:155px;padding:9px}
 h2{font-size:14px}
 .dato{font-size:11px;margin:5px 0}
-#mensaje{font-size:10px}
-#cambiarCamara{bottom:155px;right:12px;font-size:11px}
-#btnSonido{bottom:210px;right:12px;font-size:11px}
-#barraSuperior{top:65px;font-size:10px}
-#estadoCarrera{top:105px;font-size:10px}
-#btnRetirarse{top:140px;font-size:10px;padding:8px 11px}
+#mensaje{top:6px;right:6px;font-size:9px;padding:6px 8px}
+#barraSuperior{display:none}
+#estadoCarrera{top:38px;right:6px;font-size:9px;padding:5px 8px}
+#btnRetirarse{top:70px;right:6px;font-size:9px;padding:6px 9px}
+#btnSonido{bottom:212px;right:6px;font-size:10px;padding:8px 10px}
+#cambiarCamara{bottom:162px;right:6px;font-size:10px;padding:8px 10px}
 .cabeceraBotones{gap:4px}
 .cabeceraBotones button{padding:7px 6px;font-size:8px}
 #dinero{font-size:14px}
@@ -216,8 +218,9 @@ ESPACIO: Impulso / atacar tren<br>C: Agacharse<br>SHIFT: Maniobra táctica<br>V:
 <div id="menuCarrera" class="activo">
 <div class="cabeceraCarrera">
 <div><h2>CARRERA · ACTITUD DEPORTIVA</h2><div id="clubNombre">CLUB ACTITUD DEPORTIVA · TEMPORADA 2026</div><label id="filaNombreCarrera">TU NOMBRE<input id="nombreCarrera" maxlength="14" placeholder="PATINADOR" autocomplete="off" spellcheck="false"></label></div>
-<div class="cabeceraBotones"><div id="dinero">$0</div><button id="btnAbrirTienda">TIENDA</button><button id="btnOnline">EN LÍNEA</button></div>
+<div class="cabeceraBotones"><div id="dinero">$0</div><button id="btnAbrirTienda">TIENDA</button><button id="btnOnline">EN LÍNEA</button><button id="btnSalirJuego">SALIR</button></div>
 </div>
+<a id="btnDescargarApp" href="https://juegopatinajeactituddeportiva.infinityfreeapp.com/app.apk">DESCARGAR APP ANDROID</a>
 <div id="seriesContenedor"></div>
 <div id="tienda"></div>
 </div>
@@ -3618,6 +3621,14 @@ function retirarseDePrueba(){
  volverAlMenu();
 }
 document.getElementById('btnRetirarse').addEventListener('click',retirarseDePrueba);
+function salirDelJuego(){
+ if(!confirm('¿Salir del juego? Se guardará tu progreso.'))return;
+ guardarProgreso();
+ if(window.ActitudApp&&window.ActitudApp.salir){window.ActitudApp.salir();return}
+ location.reload();
+}
+document.getElementById('btnSalirJuego').addEventListener('click',salirDelJuego);
+if(/Android/i.test(navigator.userAgent)&&!window.ActitudApp)document.getElementById('btnDescargarApp').style.display='block';
 document.getElementById('btnReiniciar').addEventListener('click',repetirPrueba);
 document.getElementById('btnContinuar').addEventListener('click',volverAlMenu);
 document.getElementById('btnMicroOnline').addEventListener('click',alternarMicro);
