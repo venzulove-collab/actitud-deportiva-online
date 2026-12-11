@@ -168,6 +168,9 @@ h2{font-size:14px}
 </script>
 </head>
 <body>
+<div id="pantallaCompletaInicio" style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center">
+ <button id="btnEntrarPantallaCompleta" style="font-size:18px;font-weight:bold;padding:18px 24px;border-radius:14px;border:2px solid #45e477;background:#123;color:white">ENTRAR AL JUEGO EN PANTALLA COMPLETA</button>
+</div>
 
 <div id="panel">
 <h2>ACTITUD DEPORTIVA</h2>
@@ -253,7 +256,21 @@ h2{font-size:14px}
 <div id="onlineInfo"></div>
 <div id="barraVozOnline"><button id="btnMicroOnline">MIC: OFF</button><span id="microEstado"></span></div>
 
+
 <script type="module">
+const overlayPantallaCompleta=document.getElementById('pantallaCompletaInicio');
+document.getElementById('btnEntrarPantallaCompleta').addEventListener('click',async()=>{
+ try{
+  const objetivo=document.documentElement;
+  if(objetivo.requestFullscreen) await objetivo.requestFullscreen();
+  else if(objetivo.webkitRequestFullscreen) objetivo.webkitRequestFullscreen();
+ }catch(e){console.warn('El navegador no permitió pantalla completa:',e);}
+ overlayPantallaCompleta.style.display='none';
+});
+document.addEventListener('fullscreenchange',()=>{
+ if(!document.fullscreenElement && overlayPantallaCompleta) overlayPantallaCompleta.style.display='none';
+});
+
 import * as THREE from 'three';
 
 // ESCENA
@@ -3155,6 +3172,14 @@ function actualizarJugador(delta){
   const k=vueltasAnteriores+1;
   vueltasAnteriores=k;
   if(k>=1){
+   const energiaAntes=energia;
+   energia=Math.min(100,energia+20);
+   if(energia>energiaAntes){
+    mostrarAviso('¡LÍNEA DE META! +20% DE ENERGÍA',2.2);
+    document.getElementById('energia').textContent=Math.round(energia)+'%';
+    const barra=document.getElementById('barraEnergia');
+    if(barra)barra.style.width=Math.round(energia)+'%';
+   }
    ultimaVuelta=tiempo-tiempoInicioVuelta;
    mejorVuelta=Math.min(mejorVuelta,ultimaVuelta);
    tiempoInicioVuelta=tiempo;
