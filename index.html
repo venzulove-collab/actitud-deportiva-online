@@ -67,7 +67,6 @@ h2{color:#45e477;font-size:17px;margin:0 0 10px}
 #filaNombreCarrera{display:flex;gap:6px;align-items:center;margin-top:5px;font-size:10px;color:#9fb4c4;letter-spacing:.5px}
 #nombreCarrera{width:120px;background:rgba(255,255,255,.07);border:1px solid rgba(69,228,119,.45);border-radius:6px;padding:4px 7px;color:#fff;font-size:11px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;outline:none}
 #nombreCarrera:focus{border-color:#45e477;box-shadow:0 0 0 2px rgba(69,228,119,.25)}
-#btnGuardarNombre{background:linear-gradient(135deg,#1d9b52,#116b38);color:#fff;border:1px solid #6bffa0;border-radius:6px;padding:5px 9px;font-size:10px;font-weight:900;cursor:pointer;white-space:nowrap}
 #dinero{color:#ffe45c;font-weight:bold;font-size:18px;white-space:nowrap}
 .serie{max-width:1020px;margin:0 auto 12px;background:rgba(255,255,255,.035);border:1px solid rgba(69,228,119,.28);border-radius:12px;padding:11px}
 .serie h3{margin:0 0 3px;color:#45e477;font-size:14px;letter-spacing:.5px}
@@ -226,7 +225,7 @@ h2{font-size:14px}
 </div>
 <div id="menuCarrera" class="activo">
 <div class="cabeceraCarrera">
-<div><h2>CARRERA · ACTITUD DEPORTIVA</h2><div id="clubNombre">CLUB ACTITUD DEPORTIVA · TEMPORADA 2026</div><label id="filaNombreCarrera">TU NOMBRE<input id="nombreCarrera" maxlength="14" placeholder="PATINADOR" autocomplete="off" spellcheck="false"><button type="button" id="btnGuardarNombre">GUARDAR</button></label></div>
+<div><h2>CARRERA · ACTITUD DEPORTIVA</h2><div id="clubNombre">CLUB ACTITUD DEPORTIVA · TEMPORADA 2026</div><div id="filaNombreCarrera"><label for="nombreCarrera">TU NOMBRE</label><input id="nombreCarrera" maxlength="14" placeholder="PATINADOR" autocomplete="off" spellcheck="false"><button type="button" id="btnGuardarNombre">GUARDAR</button></div></div>
 <div class="cabeceraBotones"><div id="dinero">$0</div><button id="btnAbrirTienda">TIENDA</button><button id="btnEstadisticas">ESTADÍSTICAS</button><button id="btnOnline">EN LÍNEA</button><button id="btnSalirJuego">SALIR</button></div>
 </div>
 <a id="btnDescargarApp" href="https://raw.githubusercontent.com/venzulove-collab/actitud-deportiva-online/main/app.apk">DESCARGAR APP ANDROID</a>
@@ -1408,25 +1407,24 @@ function crearPatinador(color,numero){
  return grupo;
 }
 
-function crearNombreFlotante(modelo,nombre){
+const COLORES_ETIQUETAS_JUGADOR=['#00BFFF','#FF8C00','#E91E63','#35B84A'];
+function crearNombreFlotante(modelo,nombre,colorEtiqueta){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
  const ctx=canvas.getContext('2d');
  const textura=new THREE.CanvasTexture(canvas);textura.colorSpace=THREE.SRGBColorSpace;
  const material=new THREE.SpriteMaterial({map:textura,transparent:true,depthTest:false,depthWrite:false});
  const etiqueta=new THREE.Sprite(material);
- etiqueta.position.set(0,2.75,0);etiqueta.scale.set(2.15,.54,1);etiqueta.renderOrder=1000;
+ etiqueta.position.set(0,2.45,0);etiqueta.scale.set(1.65,.42,1);etiqueta.renderOrder=1000;
  modelo.add(etiqueta);
  etiqueta.userData.canvas=canvas;etiqueta.userData.ctx=ctx;etiqueta.userData.nombreMostrado='';
  etiqueta.userData.actualizar=()=>{
-  const texto=String((typeof nombre==='function'?nombre():nombre)||'TÚ').trim().toUpperCase().slice(0,14)||'TÚ';
+  const texto=(typeof nombre==='function'?nombre():nombre)||'JUGADOR';
   if(texto===etiqueta.userData.nombreMostrado)return;
   etiqueta.userData.nombreMostrado=texto;
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.fillStyle='rgba(3,10,18,.78)';ctx.beginPath();if(typeof ctx.roundRect==='function'){ctx.roundRect(12,12,488,104,28);}else{ctx.rect(12,12,488,104);}ctx.fill();
-  ctx.strokeStyle='rgba(69,228,119,.95)';ctx.lineWidth=5;ctx.stroke();
-  ctx.font='bold 48px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.lineWidth=7;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(text,256,64,450);
-  ctx.fillStyle='#ffffff';ctx.fillText(text,256,64,450);
+  ctx.font='bold 58px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineJoin='round';ctx.lineWidth=8;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(texto,256,64,480);
+  ctx.fillStyle=colorEtiqueta||'#00BFFF';ctx.fillText(texto,256,64,480);
   textura.needsUpdate=true;
  };
  // Se actualiza desde el bucle de animación, después de inicializar progresoCarrera.
@@ -1434,7 +1432,7 @@ function crearNombreFlotante(modelo,nombre){
 }
 
 const patinador=crearPatinador(0x0878e8,1);
-patinador.userData.etiquetaNombre=crearNombreFlotante(patinador,()=>nombreJugadorCarrera());
+patinador.userData.etiquetaNombre=crearNombreFlotante(patinador,()=>nombreJugadorCarrera(),COLORES_ETIQUETAS_JUGADOR[0]);
 escena.add(patinador);
 
 function crearPatinadorSimple(color,numero){
@@ -1627,7 +1625,7 @@ function prepararRivales(config){
   if(!slot)return;
   const modelo=crearPatinadorRival(COLORES_HUMANOS[(humano.id-1)%COLORES_HUMANOS.length],i+2);
   const nombreHumano=(humano.nombre||('JUGADOR '+humano.id)).slice(0,14);
-  modelo.userData.etiquetaNombre=crearNombreFlotante(modelo,nombreHumano);
+  modelo.userData.etiquetaNombre=crearNombreFlotante(modelo,nombreHumano,COLORES_ETIQUETAS_JUGADOR[(i+1)%4]);
   escena.add(modelo);
   const progreso=progresoSalida(slot.fila*1.7);
   rivales.push({
@@ -3864,25 +3862,48 @@ colocarPatinador(patinador,0,carril);
 document.getElementById('presentacion').style.display='none';
 document.getElementById('vueltas').textContent='0';
 const campoNombreCarrera=document.getElementById('nombreCarrera');
-campoNombreCarrera.value=progresoCarrera.nombre||'';
-campoNombreCarrera.addEventListener('input',()=>{
- const limpio=campoNombreCarrera.value.replace(/[^\p{L}\p{N} _.'&-]/gu,'').replace(/\s+/g,' ').trimStart().slice(0,14).toUpperCase();
- progresoCarrera.nombre=limpio.trim();
+const btnGuardarNombre=document.getElementById('btnGuardarNombre');
+function limpiarNombreCarrera(valor){
+ return String(valor||'').replace(/[^A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.'&-]/g,'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,14);
+}
+function guardarNombreCarrera(){
+ const nombre=limpiarNombreCarrera(campoNombreCarrera.value);
+ if(!nombre){
+  campoNombreCarrera.focus();
+  if(btnGuardarNombre)btnGuardarNombre.textContent='ESCRIBE TU NOMBRE';
+  return;
+ }
+ campoNombreCarrera.value=nombre;
+ progresoCarrera.nombre=nombre;
  guardarProgreso();
  const campoOnline=document.getElementById('onlineNombre');
- if(campoOnline)campoOnline.value=progresoCarrera.nombre||'JUGADOR';
-});
-campoNombreCarrera.addEventListener('blur',()=>{campoNombreCarrera.value=progresoCarrera.nombre||''});
-const btnGuardarNombre=document.getElementById('btnGuardarNombre');
-if(btnGuardarNombre)btnGuardarNombre.addEventListener('click',()=>{
- progresoCarrera.nombre=(campoNombreCarrera.value||'').replace(/[^\p{L}\p{N} _.'&-]/gu,'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,14);
- campoNombreCarrera.value=progresoCarrera.nombre;
- guardarProgreso();
- const campoOnline=document.getElementById('onlineNombre');if(campoOnline)campoOnline.value=progresoCarrera.nombre||'JUGADOR';
- if(patinador.userData.etiquetaNombre){patinador.userData.etiquetaNombre.userData.nombreMostrado='';patinador.userData.etiquetaNombre.userData.actualizar();}
- btnGuardarNombre.textContent='GUARDADO ✓';setTimeout(()=>btnGuardarNombre.textContent='GUARDAR',1600);
-});
-if(patinador.userData.etiquetaNombre){patinador.userData.etiquetaNombre.userData.nombreMostrado='';patinador.userData.etiquetaNombre.userData.actualizar();}
+ if(campoOnline)campoOnline.value=nombre;
+ let guardado=false;
+ try{
+  const copia=JSON.parse(localStorage.getItem(CLAVE_PROGRESO)||'null');
+  guardado=!!(copia&&copia.nombre===nombre);
+ }catch(error){guardado=false;}
+ if(btnGuardarNombre)btnGuardarNombre.textContent=guardado?'GUARDADO':'REINTENTAR';
+}
+if(campoNombreCarrera){
+ campoNombreCarrera.value=progresoCarrera.nombre||'';
+ campoNombreCarrera.addEventListener('input',()=>{
+  const limpio=limpiarNombreCarrera(campoNombreCarrera.value);
+  if(campoNombreCarrera.value!==limpio)campoNombreCarrera.value=limpio;
+  progresoCarrera.nombre=limpio;
+  const campoOnline=document.getElementById('onlineNombre');
+  if(campoOnline&&limpio)campoOnline.value=limpio;
+  if(btnGuardarNombre)btnGuardarNombre.textContent='GUARDAR';
+ });
+ campoNombreCarrera.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();guardarNombreCarrera();campoNombreCarrera.blur();}
+ });
+}
+if(btnGuardarNombre){
+ btnGuardarNombre.addEventListener('click',e=>{
+  e.preventDefault();e.stopPropagation();guardarNombreCarrera();
+ });
+}
 renderMenu();
 camara.position.set(55,32,55);
 camara.lookAt(0,4,0);
