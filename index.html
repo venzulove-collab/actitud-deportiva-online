@@ -9,7 +9,10 @@
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;font-family:Arial,sans-serif;background:#101820;color:white;touch-action:none}
 canvas{display:block}
-#panel{position:absolute;top:12px;left:12px;z-index:5;background:rgba(0,0,0,.83);padding:13px;border:1px solid #45e477;border-radius:12px;min-width:190px}
+#panel{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:12;background:rgba(0,0,0,.86);padding:9px 14px;border:1px solid #45e477;border-radius:12px;width:max-content;max-width:calc(100% - 250px);display:flex;align-items:center;justify-content:center;gap:7px 14px;flex-wrap:wrap;box-shadow:0 3px 14px rgba(0,0,0,.35)}
+#panel h2{display:none}
+#panel .dato{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;white-space:nowrap}
+#panel #barraEnergia{width:72px;flex:0 0 72px;margin:0;height:7px}
 h2{color:#45e477;font-size:17px;margin:0 0 10px}
 .dato{margin:6px 0;font-size:13px}
 .valor{color:#ffe45c;font-weight:bold}
@@ -19,8 +22,8 @@ h2{color:#45e477;font-size:17px;margin:0 0 10px}
 #presentacion h1{color:#45e477;font-size:clamp(25px,5vw,55px);margin:0}
 #presentacion p{font-size:clamp(14px,2vw,22px)}
 #cambiarCamara{position:absolute;right:15px;bottom:175px;z-index:8;padding:12px 16px;border:1px solid #45e477;border-radius:12px;background:rgba(0,0,0,.8);color:white;font-weight:bold}
-#instrucciones{position:absolute;left:12px;bottom:158px;z-index:5;padding:10px;background:rgba(0,0,0,.75);border-radius:10px;font-size:12px;line-height:1.5}
-#controlesMovil{display:flex;position:absolute;bottom:15px;left:0;width:100%;z-index:10;align-items:end;justify-content:space-between;padding:0 18px;pointer-events:none}
+#instrucciones{display:none!important}
+#controlesMovil{display:flex;position:absolute;bottom:15px;left:0;width:100%;z-index:10;align-items:end;justify-content:space-between;padding:0 18px;pointer-events:none;flex-direction:row-reverse}
 #joystick{width:125px;height:125px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.38);position:relative;pointer-events:auto;touch-action:none}
 #palanca{width:49px;height:49px;border-radius:50%;background:#45e477;border:3px solid white;position:absolute;left:35px;top:35px}
 .botonesMoviles{display:grid;grid-template-columns:repeat(2,65px);gap:9px;pointer-events:auto}
@@ -142,15 +145,17 @@ h2{color:#45e477;font-size:17px;margin:0 0 10px}
 #btnMicroOnline.activo{background:#45e477;border-color:#45e477;color:#08110b;box-shadow:0 0 12px rgba(69,228,119,.55)}
 #microEstado{font-size:9px;color:#8fd6ff;letter-spacing:1px;text-shadow:0 1px 3px #000}
 @media(pointer:coarse),(max-width:700px){
-#controlesMovil{display:flex}
+#controlesMovil{display:flex;flex-direction:row-reverse}
 #instrucciones{display:none}
-#panel{min-width:155px;padding:9px}
+#panel{min-width:0;width:calc(100% - 12px);max-width:calc(100% - 12px);top:6px;padding:6px 8px;gap:5px 9px}
+#panel .dato{font-size:10px;margin:0}
+#panel #barraEnergia{width:48px;flex-basis:48px}
 h2{font-size:14px}
 .dato{font-size:11px;margin:5px 0}
-#mensaje{top:6px;right:6px;font-size:9px;padding:6px 8px}
+#mensaje{top:58px;right:6px;font-size:9px;padding:6px 8px}
 #barraSuperior{display:none}
-#estadoCarrera{top:38px;right:6px;font-size:9px;padding:5px 8px}
-#btnRetirarse{top:70px;right:6px;font-size:9px;padding:6px 9px}
+#estadoCarrera{top:88px;right:6px;font-size:9px;padding:5px 8px}
+#btnRetirarse{top:122px;right:6px;font-size:9px;padding:6px 9px}
 #btnSonido{bottom:212px;right:6px;font-size:10px;padding:8px 10px}
 #cambiarCamara{bottom:162px;right:6px;font-size:10px;padding:8px 10px}
 .cabeceraBotones{gap:4px}
@@ -192,16 +197,11 @@ h2{font-size:14px}
 <button id="cambiarCamara">CAMBIAR VISTA [V]</button>
 <button id="btnSonido">SONIDO: ON [M]</button>
 <div id="cuenta"><span id="textoCuenta"></span></div>
-<div id="instrucciones">
-<b>CONTROLES PC</b><br>
-W / ↑: Acelerar<br>S / ↓: Frenar<br>A / ←: Carril interior<br>D / →: Carril exterior<br>
-ESPACIO: Impulso / atacar tren<br>C: Agacharse<br>SHIFT: Maniobra táctica<br>V: Cambiar cámara<br>1-4: Elegir cámara<br>M: Sonido on/off
-</div>
+
 <div id="controlesMovil">
 <div id="joystick"><div id="palanca"></div></div>
 <div class="botonesMoviles">
 <button class="botonJuego" id="btnImpulso">IMPULSO</button>
-<button class="botonJuego" id="btnAgacharse">AGACHAR</button>
 <button class="botonJuego" id="btnTecnica">TÉCNICA</button>
 </div>
 </div>
@@ -2853,7 +2853,6 @@ function mantenerBoton(id,inicio,fin){
  b.addEventListener('pointerup',fin);b.addEventListener('pointercancel',fin);b.addEventListener('lostpointercapture',fin);
 }
 mantenerBoton('btnImpulso',activarImpulso,()=>{});
-mantenerBoton('btnAgacharse',()=>agachado=true,()=>agachado=false);
 mantenerBoton('btnTecnica',()=>tecnicaBoton=true,()=>tecnicaBoton=false);
 
 // CÁMARAS
