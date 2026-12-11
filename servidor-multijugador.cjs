@@ -119,7 +119,7 @@ function procesar(ws, m) {
     };
     const sala = {
       codigo, hostId: jugador.id, jugadores: [jugador],
-      meta: 2, humanoides: null, carreraActiva: false
+      meta: 2, humanoides: null, carreraActiva: false, campeonato: null
     };
     salas.set(codigo, sala);
     enviarBienvenida(sala, jugador);
@@ -174,6 +174,14 @@ function procesar(ws, m) {
       if (sala.jugadores.length < sala.meta) return error(ws, 'Faltan jugadores para completar la sala.');
       if (sala.carreraActiva) return error(ws, 'La carrera ya está en curso.');
       const config = m.config && typeof m.config === 'object' ? m.config : {};
+      if (config.campeonato && typeof config.campeonato === 'object') {
+        const categoria = ['nacional','mundial','maraton'].includes(config.campeonato.categoria) ? config.campeonato.categoria : 'nacional';
+        const calendario = Array.isArray(config.campeonato.calendario) ? config.campeonato.calendario.slice(0,120).filter(x => x && Number.isInteger(x.si) && Number.isInteger(x.pi) && Number.isInteger(x.ti) && x.si >= 0 && x.si <= 2 && x.pi >= 0 && x.pi <= 30 && x.ti >= 0 && x.ti <= 2) : [];
+        if (!calendario.length) return error(ws, 'El campeonato no tiene carreras configuradas.');
+        sala.campeonato = { categoria, calendario, indice: 0, enviados: {}, puntos: {}, victorias: {}, resultados: [] };
+        for (const j of sala.jugadores) { sala.campeonato.puntos[j.id] = 0; sala.campeonato.victorias[j.id] = 0; }
+        config.campeonato = { categoria, calendario };
+      } else sala.campeonato = null;
       sala.carreraActiva = true;
       difundir(sala, { t: 'inicio', config, lista: listaSala(sala) });
       break;
@@ -188,6 +196,34 @@ function procesar(ws, m) {
         difundir(sala, { t: 'voz', de: jugador.id, a: m.a }, jugador.id);
       }
       break;
+    case 'campeonatoFin': {
+      const c = sala.campeonato;
+      if (!c) return error(ws, 'Esta sala no tiene un campeonato activo.');
+      if (Number(m.indice) !== c.indice) return error(ws, 'Resultado de una carrera fuera del orden del campeonato.');
+      if (c.enviados[jugador.id]) return;
+      const pos = Math.max(1, Math.min(99, Number(m.pos) || 99));
+      const tiempo = Math.max(0, Math.min(86400, Number(m.tiempo) || 0));
+      c.enviados[jugador.id] = { id: jugador.id, nombre: jugador.nombre, pos, tiempo, caidas: Math.max(0, Math.min(999, Number(m.caidas) || 0)), puntosPrueba: Math.max(0, Math.min(9999, Number(m.puntos) || 0)) };
+      if (Object.keys(c.enviados).length < sala.jugadores.length) break;
+      const tablaCarrera = Object.values(c.enviados).sort((a,b) => a.pos-b.pos || a.tiempo-b.tiempo);
+      const escala = [12,9,7,5,4,3,2,1];
+      tablaCarrera.forEach((r,i) => {
+        c.puntos[r.id] = (c.puntos[r.id] || 0) + (escala[i] || 0) + r.puntosPrueba;
+        if (r.pos === 1) c.victorias[r.id] = (c.victorias[r.id] || 0) + 1;
+      });
+      c.resultados.push({ carrera: c.indice + 1, participantes: tablaCarrera });
+      c.enviados = {};
+      c.indice++;
+      const clasificacion = sala.jugadores.map(j => ({ id:j.id, nombre:j.nombre, puntos:c.puntos[j.id] || 0, victorias:c.victorias[j.id] || 0 })).sort((a,b) => b.puntos-a.puntos || b.victorias-a.victorias || a.nombre.localeCompare(b.nombre));
+      if (c.indice >= c.calendario.length) {
+        difundir(sala, { t:'campeonatoFinal', categoria:c.categoria, clasificacion, resultados:c.resultados });
+        sala.carreraActiva = false;
+      } else {
+        const prueba = c.calendario[c.indice];
+        difundir(sala, { t:'campeonatoSiguiente', categoria:c.categoria, indice:c.indice, calendario:c.calendario, config:prueba, lista:listaSala(sala), clasificacion });
+      }
+      break;
+    }
     case 'fin':
       difundir(sala, {
         t: 'fin', de: jugador.id,
