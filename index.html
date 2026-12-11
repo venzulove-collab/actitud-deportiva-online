@@ -57,6 +57,8 @@ h2{color:#45e477;font-size:17px;margin:0 0 10px}
 #btnReiniciar{background:rgba(69,228,119,.16);border:1px solid #45e477;color:#fff;padding:12px 10px;border-radius:8px;font-weight:bold}
 #menuCarrera{display:none;position:absolute;inset:0;z-index:30;background:rgba(4,10,16,.94);overflow-y:auto;padding:16px 14px 44px}
 #menuCarrera.activo{display:block}
+#btnReiniciarTodoInicio{position:absolute;top:12px;left:14px;z-index:5;padding:9px 12px;border:1px solid #ff6262;border-radius:8px;background:rgba(120,20,20,.88);color:#fff;font-size:10px;font-weight:900;letter-spacing:.5px;cursor:pointer}
+@media(max-width:700px){#btnReiniciarTodoInicio{top:8px;left:8px;padding:7px 9px;font-size:9px}}
 #btnDescargarApp{display:none;max-width:420px;margin:0 auto 12px;text-align:center;padding:11px 14px;border-radius:10px;border:1px solid #45e477;background:rgba(69,228,119,.14);color:#fff;font-size:11px;font-weight:bold;text-decoration:none}
 .cabeceraCarrera{max-width:1020px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cabeceraCarrera h2{font-size:18px;margin:0}
@@ -219,6 +221,7 @@ h2{font-size:14px}
 </div>
 </div>
 <div id="menuCarrera" class="activo">
+<button id="btnReiniciarTodoInicio" type="button">REINICIAR TODO</button>
 <div class="cabeceraCarrera">
 <div><h2>CARRERA · ACTITUD DEPORTIVA</h2><div id="clubNombre">CLUB ACTITUD DEPORTIVA · TEMPORADA 2026</div><label id="filaNombreCarrera">TU NOMBRE<input id="nombreCarrera" maxlength="14" placeholder="PATINADOR" autocomplete="off" spellcheck="false"></label></div>
 <div class="cabeceraBotones"><div id="dinero">$0</div><button id="btnAbrirTienda">TIENDA</button><button id="btnOnline">EN LÍNEA</button><button id="btnSalirJuego">SALIR</button></div>
@@ -1529,7 +1532,9 @@ function prepararRivales(config){
  humanos.forEach((humano,i)=>{
   const slot=slotsRivales[i];
   if(!slot)return;
-  const modelo=crearPatinadorRival(COLORES_HUMANOS[(humano.id-1)%COLORES_HUMANOS.length],i+2);
+  const idColor=String(humano.id||humano.nombre||i);
+  let hashColor=0;for(let k=0;k<idColor.length;k++)hashColor=(hashColor*31+idColor.charCodeAt(k))>>>0;
+  const modelo=crearPatinadorRival(COLORES_HUMANOS[hashColor%COLORES_HUMANOS.length],i+2);
   escena.add(modelo);
   const progreso=progresoSalida(slot.fila*1.7);
   rivales.push({
@@ -1914,7 +1919,7 @@ let progresoCarrera=cargarProgreso();
 function nombreJugadorCarrera(){return (progresoCarrera.nombre||'TÚ').slice(0,14)}
 function equipoComprado(id){return !!progresoCarrera.mejoras[id]}
 function bonusEquipo(cat){let s=0;for(const m of MEJORAS)if(m.cat===cat&&progresoCarrera.mejoras[m.id])s+=m.bonus;return s}
-function velocidadMaximaJugador(){return 37.5+bonusEquipo('ruedas')+bonusEquipo('rodamientos')}
+function velocidadMaximaJugador(){return (37.5+bonusEquipo('ruedas')+bonusEquipo('rodamientos'))*1.15}
 function factorPatinesJugador(){return 1+bonusEquipo('patines')}
 function factorCascoJugador(){return Math.max(.25,1-bonusEquipo('cascos'))}
 function equipoPuestoId(cat){
@@ -2208,7 +2213,7 @@ function renderMenu(){
  }).join('');
  document.getElementById('tienda').innerHTML=
   '<div class="itemTienda"><div><b>Tienda de equipamiento</b><br><small>'+MEJORAS.length+' equipos con foto y vista previa del corredor: 6 categorías (ruedas, patines, cascos, gafas, rodamientos y maillots) · 1 artículo gratis en cada una · Velocidad máx. '+velocidadMaximaJugador()+' km/h · Aceleración +'+Math.round(bonusEquipo('patines')*100)+'% · Riesgo de caída -'+Math.round((1-factorCascoJugador())*100)+'%</small></div><button id="btnTiendaMenu">ABRIR TIENDA</button></div>'+
-  '<div class="itemTienda"><div><b>Progreso de carrera</b><br><small>'+pruebasCompletadas()+' pruebas completadas · Mundial: '+(serieDesbloqueada(1)?'desbloqueado':'bloqueado')+'</small></div><button id="btnReiniciarCarrera">REINICIAR</button></div>';
+  '<div class="itemTienda"><div><b>Progreso de carrera</b><br><small>'+pruebasCompletadas()+' pruebas completadas · Mundial: '+(serieDesbloqueada(1)?'desbloqueado':'bloqueado')+'</small></div></div>';
  document.getElementById('dinero').textContent=dineroTexto(progresoCarrera.dinero);
 }
 function renderTiendaVentana(){
@@ -2231,8 +2236,7 @@ function renderTiendaVentana(){
    return '<div class="itemEquipo '+(comprado?'comprado':'')+(equipado?' equipado':'')+'" data-equipo="'+m.id+'"><img class="fotoEquipo" src="'+fotoEquipo(m)+'" alt="'+m.nombre+'"><b>'+muestra+m.nombre+'</b><small>'+m.efecto+'</small><div class="precio">'+dineroTexto(m.precio)+'</div>'+boton+'</div>';
   }).join('');
   return '<div class="tiendaCategoria"><h3>'+categoria.nombre+'</h3><div class="tiendaGrid">'+items+'</div></div>';
- }).join('')+
- '<div style="max-width:1020px;margin:0 auto;text-align:center"><button class="cerrarVentana" id="btnReiniciarCarreraVentana">REINICIAR CARRERA</button></div>';
+ }).join('');
  sincronizarVistaPrevia();
 }
 function abrirTienda(){renderTiendaVentana();document.getElementById('tiendaVentana').classList.add('activo')}
@@ -2265,22 +2269,21 @@ document.getElementById('tiendaVentana').addEventListener('click',e=>{
  if(!boton)return;
  if(boton.dataset.comprarEquipo){comprarMejora(boton.dataset.comprarEquipo);return}
  if(boton.dataset.equipar){equiparMejora(boton.dataset.equipar);return}
- if(boton.id==='btnReiniciarCarreraVentana'){
-  if(confirm('¿Borrar todo el progreso de la carrera?')){progresoCarrera=progresoInicial();guardarProgreso();renderMenu();renderTiendaVentana();aplicarEquipoJugador()}
-  return;
- }
  if(boton.id==='btnCerrarTienda')cerrarTienda();
 });
 document.getElementById('menuCarrera').addEventListener('click',e=>{
  const boton=e.target.closest('button');
  if(!boton)return;
+ if(boton.id==='btnReiniciarTodoInicio'){
+  if(confirm('¿Deseas borrar todo tu progreso y comenzar desde cero?')){
+   progresoCarrera=progresoInicial();guardarProgreso();renderMenu();aplicarEquipoJugador();
+  }
+  return;
+ }
  if(boton.dataset.prueba!==undefined){iniciarPrueba(Number(boton.dataset.serie),Number(boton.dataset.pista),Number(boton.dataset.prueba));return}
  if(boton.dataset.compra){const partes=boton.dataset.compra.split('-');comprarPista(Number(partes[0]),Number(partes[1]));return}
  if(boton.id==='btnAbrirTienda'||boton.id==='btnTiendaMenu'){abrirTienda();return}
  if(boton.id==='btnOnline'){abrirOnline();return}
- if(boton.id==='btnReiniciarCarrera'){
-  if(confirm('¿Borrar todo el progreso de la carrera?')){progresoCarrera=progresoInicial();guardarProgreso();renderMenu();aplicarEquipoJugador()}
- }
 });
 
 // ================== MODO EN LÍNEA ==================
@@ -2441,8 +2444,10 @@ function manejarMensajeOnline(m){
   return;
  }
  if(m.t==='inicio'){
+  if(online.host&&online.activo)return;
   const config=m.config||{};
   const lista=m.lista||online.jugadores;
+  if(online.activo)return;
   document.getElementById('onlineVentana').classList.remove('activo');
   iniciarPrueba(Number(config.si)||0,Number(config.pi)||0,Number(config.ti)||0,{online:true,humanos:lista,humanoides:config.humanoides});
   return;
@@ -3122,7 +3127,7 @@ function actualizarJugador(delta){
  const factorPatines=factorPatinesJugador();
  const velocidadMaxima=velocidadMaximaJugador();
  const fEnergia=.55+.45*Math.min(energia,100)/100;
- if(acelerar)velocidad+=18*factorPatines*fEnergia*delta;
+ if(acelerar)velocidad+=18*1.15*factorPatines*fEnergia*delta;
  if(frenar)velocidad-=25*delta;
  if(!acelerar&&!frenar){
   if(velocidad>11)velocidad-=2.5*delta;
