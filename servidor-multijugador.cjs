@@ -6,6 +6,8 @@
 
 const http = require('http');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const PORT = Number(process.env.PORT || 8765);
 const MAX_FRAME = 2 * 1024 * 1024;
@@ -242,16 +244,50 @@ function decodificarTramas(ws, datos) {
   }
 }
 
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json', '.fbx': 'application/octet-stream'
+};
+
 const servidor = http.createServer((req, res) => {
-  if (req.url === '/health' || req.url === '/') {
+  if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end('Patinaje Racing 3D - servidor multijugador activo');
-  } else {
-    res.writeHead(404); res.end('No encontrado');
+    res.end('OK - Patinaje Racing 3D multijugador activo');
+    return;
   }
+
+  let ruta;
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    ruta = path.resolve(__dirname, '.' + (pathname === '/' ? '/index.html' : pathname));
+    if (!ruta.startsWith(path.resolve(__dirname) + path.sep) && ruta !== path.resolve(__dirname, 'index.html')) {
+      res.writeHead(403); res.end('Acceso denegado'); return;
+    }
+  } catch (_) {
+    res.writeHead(400); res.end('Solicitud inválida'); return;
+  }
+
+  fs.stat(ruta, (err, stat) => {
+    if (err || !stat.isFile()) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Archivo no encontrado: ' + (req.url || '/'));
+      return;
+    }
+    res.writeHead(200, {
+      'content-type': MIME[path.extname(ruta).toLowerCase()] || 'application/octet-stream',
+      'cache-control': path.extname(ruta).toLowerCase() === '.html' ? 'no-cache' : 'public, max-age=3600'
+    });
+    fs.createReadStream(ruta).pipe(res);
+  });
 });
 
-servidor.on('upgrade', (req, socket) => {
+servidor.on('upgrade', (req, socket, head) => {
   const key = req.headers['sec-websocket-key'];
   if (!key || req.headers.upgrade?.toLowerCase() !== 'websocket') {
     socket.destroy(); return;
@@ -267,6 +303,7 @@ servidor.on('upgrade', (req, socket) => {
   const ws = { socket, readyState: 1, buffer: Buffer.alloc(0), salaSalida: false };
   clientes.add(ws);
   socket.on('data', chunk => decodificarTramas(ws, chunk));
+  if (head && head.length) decodificarTramas(ws, head);
   socket.on('error', () => {});
   socket.on('close', () => {
     ws.readyState = 3;
