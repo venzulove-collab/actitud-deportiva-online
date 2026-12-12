@@ -1588,7 +1588,7 @@ const referenciaJugador={nombre:'TÚ',jugador:true};
 // Todos los corredores usan el mismo esqueleto de patinaje (uniforme, casco, gafas y patines).
 function animarRival(r,delta){
  if(!r.modelo.visible)return;
- animarCuerpo(r.modelo,delta,r.velocidad,false,Math.abs(Math.sin(r.progreso))>.65);
+ animarCuerpo(r.modelo,delta,r.velocidad,false,enCurvaPista(r.progreso));
 }
 // Salida profesional: ocho pasos rápidos en V antes de la zancada larga.
 function iniciarSalidaProfesional(){
@@ -2806,98 +2806,44 @@ function colocarPatinador(modelo,a,c){
 }
 
 function animarCuerpo(modelo,delta,rapidez,agachadoLocal=false,enCurva=false){
- if(modelo.userData.simple){
-  modelo.userData.fase+=delta*3;
-  modelo.rotation.z=Math.sin(modelo.userData.fase)*.06*Math.min(rapidez/40,1);
-  return;
- }
- modelo.userData.fase+=delta*(2.0+rapidez*.13);
- let f=modelo.userData.fase;
- let saliendo=false;
- // SALIDA PROFESIONAL: ocho pasos rápidos en V antes de la zancada larga.
- if(modelo.userData.salidaPasos>0){
-  modelo.userData.salidaFase=(modelo.userData.salidaFase||0)+delta*8.8;
-  const paso=Math.floor(modelo.userData.salidaFase/Math.PI);
-  if(paso>(modelo.userData.salidaPaso||0)){
-   modelo.userData.salidaPaso=paso;
-   modelo.userData.salidaPasos=Math.max(0,modelo.userData.salidaPasos-1);
-  }
-  saliendo=modelo.userData.salidaPasos>0;
-  f=modelo.userData.salidaFase;
-  if(!saliendo)modelo.userData.fase=f;
- }
- const intensidad=THREE.MathUtils.clamp(rapidez/35,.30,1.6);
- const compas=agachadoLocal?.72:1;
- // En la curva se trenza: la pierna exterior (derecha, lado -1) cruza por
- // delante de la interior mientras el tronco se inclina hacia el centro.
- const trenzando=!saliendo&&enCurva&&rapidez>9;
-
- // Patinaje: rodillas profundas, empuje lateral largo y recogida que pasa
- // por debajo del cuerpo (no es zancada de carrera). En la salida el paso
- // es corto y explosivo, abriendo las piernas en V.
- const datos=modelo.userData.piernas.map((pata,i)=>{
-  const lado=i===0?-1:1;
-  const fase=f+(i===0?0:Math.PI);
-  const empuje=Math.max(0,Math.sin(fase));
-  const recogida=Math.max(0,-Math.sin(fase));
-  if(saliendo)return {pata,lado,empuje,recogida,alfa:-.12+.62*empuje-.14*recogida,flex:.58-.34*empuje+.24*recogida};
-  const alfa=(-.26+.95*empuje-.20*recogida)*intensidad;
-  const flex=(.90-.72*empuje+.55*recogida)*(.62+.38*Math.min(intensidad,1.3))+(agachadoLocal?.26:0);
-  return {pata,lado,empuje,recogida,alfa,flex};
+ const u=modelo.userData;
+ if(u.simple){u.fase+=delta*3;modelo.rotation.z=Math.sin(u.fase)*.06*Math.min(rapidez/40,1);return;}
+ const power=THREE.MathUtils.clamp(rapidez/35,0,1);
+ const start=u.salidaPasos>0;
+ const cadence=start?1.4:.65+.65*power;
+ u.fase=(u.fase||0)+delta*2*Math.PI*cadence;
+ if(start){u.salidaFase=(u.salidaFase||0)+delta*2*Math.PI*cadence;const n=Math.floor(u.salidaFase/Math.PI);if(n>(u.salidaPaso||0)){u.salidaPasos=Math.max(0,u.salidaPasos-(n-(u.salidaPaso||0)));u.salidaPaso=n;}}
+ const f=u.fase, sway=Math.sin(f)*.065*power;
+ const hipY=.79-.08*power-(agachadoLocal?.035:0);
+ const smooth=t=>t*t*(3-2*t);
+ const down=new THREE.Vector3(0,-1,0);
+ u.piernas.forEach((leg,i)=>{
+  const side=i===0?-1:1;
+  const t=((f/(2*Math.PI)+i*.5)%1+1)%1;
+  let x,z,lift=0;
+  if(t<.18){const k=smooth(t/.18);x=.15-.065*k;z=.13-.045*k;}
+  else if(t<.62){const k=smooth((t-.18)/.44);x=.085+(.32+.10*power)*k;z=.085-.25*k;}
+  else{const k=smooth((t-.62)/.38);x=(.405+.10*power)*(1-k)+.15*k;z=-.165+.295*k;lift=.14*Math.sin(Math.PI*k);}
+  const hip=new THREE.Vector3(side*.15+sway,hipY,0);
+  const foot=new THREE.Vector3(side*x,.525+lift,z);
+  // La rodilla conserva su longitud original; el patín sigue unido a ella.
+  // Orientación de muslo y gemelo mediante dos segmentos articulados.
+  const ankle=new THREE.Vector3(foot.x,.14+lift,foot.z);
+  const dir=ankle.clone().sub(hip);const dist=THREE.MathUtils.clamp(dir.length(),.12,.779);dir.normalize();
+  const L=.40,M=.385;const along=(L*L-M*M+dist*dist)/(2*dist);
+  const bend=new THREE.Vector3(0,0,1).addScaledVector(dir,-dir.z).normalize();
+  const knee=hip.clone().addScaledVector(dir,along).addScaledVector(bend,Math.sqrt(Math.max(0,L*L-along*along)));
+  const end=hip.clone().addScaledVector(dir,dist);
+  leg.grupo.position.copy(hip);
+  leg.grupo.quaternion.setFromUnitVectors(down,knee.clone().sub(hip).normalize());
+  const lower=new THREE.Quaternion().setFromUnitVectors(down,end.sub(knee).normalize());
+  leg.rodilla.quaternion.copy(leg.grupo.quaternion.clone().invert().multiply(lower));
  });
- // La cadera baja justo lo necesario para que el patín de apoyo siga en el suelo.
- let descenso=Infinity;
- for(const d of datos)descenso=Math.min(descenso,.93-.40*Math.cos(d.alfa)-.485*Math.cos(d.alfa+d.flex));
- descenso=THREE.MathUtils.clamp(descenso-.045,.03,.26);
- for(const d of datos){
-  const exterior=d.lado===-1;
-  d.pata.grupo.position.x=d.lado*.15+(trenzando?(exterior?.20*d.empuje:-.06*d.empuje):0);
-  d.pata.grupo.position.y=.93-descenso;
-  d.pata.grupo.rotation.x=d.alfa;
-  d.pata.grupo.rotation.z=saliendo
-   ?d.lado*(.30+.26*d.empuje)
-   :trenzando
-    ?(exterior?(.42*d.empuje-.10*d.recogida):(-.16*d.empuje))
-    :d.lado*(.06+.30*d.empuje)*intensidad;
-  d.pata.grupo.rotation.y=d.lado*(.10*d.empuje-.06*d.recogida)*(saliendo?1.6:intensidad);
-  d.pata.rodilla.rotation.x=d.flex;
- }
-
- // Brazos alternados en cruce contralateral: pie derecho con mano izquierda y viceversa.
- modelo.userData.brazos.forEach(b=>{
-  const fase=f+(b.lado<0?Math.PI:0);
-  const sw=Math.sin(fase);
-  if(saliendo){
-   // Doble impulso de brazos con recorrido largo adelante-atrás.
-   const avance=Math.max(0,-sw);
-   b.hombro.rotation.x=-.12+.78*sw;
-   b.hombro.rotation.y=b.lado*.10*sw;
-   b.hombro.rotation.z=-b.lado*(.10+.12*avance);
-   b.brazoSuperior.rotation.x=.18+.16*sw;
-   b.brazoSuperior.rotation.z=b.lado*.04;
-   b.codo.rotation.x=-1.12-.30*avance;
-   b.antebrazo.rotation.x=-.22-.10*sw;
-   return;
-  }
-  const avance=Math.max(0,-sw)*intensidad;
-  b.hombro.rotation.x=(-.08+.42*sw*intensidad)*compas;
-  b.hombro.rotation.y=b.lado*.08*sw*intensidad;
-  b.hombro.rotation.z=-b.lado*(.12+.04*sw+.14*avance);
-  b.brazoSuperior.rotation.x=.16+.10*sw*intensidad;
-  b.brazoSuperior.rotation.z=b.lado*.05-b.lado*.10*avance;
-  b.codo.rotation.x=-1.05-.28*Math.max(0,-sw)*intensidad;
-  b.antebrazo.rotation.x=-.20-.14*sw;
- });
-
- // Cadera y torso: contrapeso, inclinación al centro y postura baja de patinador.
- const balanceo=Math.sin(f)*(saliendo?1.1:intensidad);
- modelo.userData.pelvis.position.set(.022*balanceo+(trenzando?.06:0),.945-descenso,0);
- modelo.userData.pelvis.rotation.z=-.05*balanceo-(trenzando?.10:0);
- const tronco=modelo.userData.tronco;
- tronco.position.y=1.02-descenso;
- tronco.rotation.x=saliendo?.68:(.44+(agachadoLocal?.26:0)+intensidad*.06);
- tronco.rotation.z=-.07*balanceo-(trenzando?.26*Math.min(intensidad,1):0);
- tronco.rotation.y=saliendo?.08*Math.sin(f):(.06*Math.sin(f)*intensidad+(trenzando?.05:0));
+ u.pelvis.position.set(sway,hipY+.015,0);
+ u.pelvis.rotation.z=-sway*.65;
+ u.tronco.position.set(sway,hipY+.09,0);
+ u.tronco.rotation.set(.58+.15*power+(agachadoLocal?.09:0),.045*Math.sin(f),-.07*Math.sin(f)-(enCurva?.16*power:0));
+ u.brazos.forEach(b=>{const sw=Math.sin(f+(b.lado<0?Math.PI:0));b.hombro.rotation.set(-.10+.48*sw*power,b.lado*.06*sw,-b.lado*.12);b.brazoSuperior.rotation.set(.12,0,b.lado*.04);b.codo.rotation.x=-1.10-.20*Math.max(0,-sw);b.antebrazo.rotation.x=-.15;});
 }
 
 // CAÍDAS
