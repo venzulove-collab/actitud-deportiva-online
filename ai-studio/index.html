@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101016" />
+    <link rel="icon" href="data:," />
+    <title>Actitud AI Studio</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"
+        ><svg viewBox="0 0 40 40" width="38" aria-hidden="true">
+          <rect width="40" height="40" fill="#c3fa61" rx="11" />
+          <path
+            fill="#101015"
+            d="M5 30 18 9h6L11 30zm10 0 10-16 10 16h-7l-3-6-4 6z"
+          /></svg
+        >Actitud <span>AI Studio</span></a
+      >
+      <nav>
+        <button id="studio" class="chosen">Estudio</button
+        ><button id="gallery">Proyectos <small id="count">0</small></button>
+      </nav>
+      <button id="config"><i></i><span id="engine">Motores de IA</span></button>
+    </header>
+    <main id="editor">
+      <aside>
+        <div class="tabs">
+          <button data-tab="image" class="chosen">Imagen</button
+          ><button data-tab="video">Video</button
+          ><button data-tab="actor">Personaje</button>
+        </div>
+        <h1 id="heading">Crear imagen</h1>
+        <label for="provider">Motor</label
+        ><select id="provider"></select>
+        <div id="modelBox" hidden>
+          <label for="model">Modelo</label
+          ><select id="model"></select>
+        </div>
+        <div id="promptBox">
+          <div class="row">
+            <label for="prompt">Descripción</label
+            ><button class="link" id="idea">✦ Inspirarme</button>
+          </div>
+          <textarea
+            id="prompt"
+            rows="5"
+            maxlength="1400"
+            placeholder="Describe el lugar, la luz, el personaje y la acción…"
+          >
+Una patinadora de velocidad en la curva de El Salitre al atardecer, montañas de Bogotá al fondo, estilo anime cinematográfico.</textarea
+          >
+        </div>
+        <div id="styleBox">
+          <label for="style">Estilo visual</label
+          ><select id="style">
+            <option value="">Según la descripción</option>
+            <option>Anime deportivo</option>
+            <option>Fotografía cinematográfica</option>
+            <option>Ilustración en acuarela</option>
+            <option>Escultura 3D de plastilina</option>
+          </select>
+        </div>
+        <div id="motionBox" hidden>
+          <label for="motion">Movimiento de cámara</label
+          ><select id="motion">
+            <option value="in">Acercamiento</option>
+            <option value="out">Alejamiento</option>
+            <option value="slide">Barrido lateral</option>
+            <option value="still">Cámara fija</option>
+          </select>
+        </div>
+        <div id="actorBox" hidden>
+          <label for="action">Animación</label
+          ><select id="action">
+            <option value="skate">Patinaje de velocidad</option>
+            <option value="jump">Salto</option>
+            <option value="run">Esprint</option>
+            <option value="frames">Mis fotogramas</option>
+          </select>
+          <div class="row" id="colors">
+            <label>Traje <input type="color" id="suit" value="#6544e8" /></label
+            ><label
+              >Casco <input type="color" id="cap" value="#d1fc5a"
+            /></label>
+          </div>
+        </div>
+        <div id="formatBox">
+          <label>Formato del lienzo</label>
+          <div class="ratios">
+            <button data-r="16:9" class="chosen">▭ 16:9</button
+            ><button data-r="1:1">□ 1:1</button
+            ><button data-r="9:16">▯ 9:16</button>
+          </div>
+        </div>
+        <div id="timeBox" hidden>
+          <div class="row">
+            <label for="duration">Duración</label
+            ><output id="seconds">4 s</output>
+          </div>
+          <input type="range" min="1" max="12" id="duration" value="4" />
+        </div>
+        <p id="hint"></p>
+        <button id="make" class="accent">✦ Generar imagen</button
+        ><button id="upload">＋ Importar imagen</button
+        ><input
+          type="file"
+          id="files"
+          hidden
+          accept="image/png,image/webp,image/jpeg"
+        />
+      </aside>
+      <section class="desk">
+        <div class="row top">
+          <input
+            aria-label="Nombre del proyecto"
+            id="name"
+            value="Curva de oro"
+            maxlength="75"
+          /><button id="save">Guardar proyecto</button>
+        </div>
+        <div class="stage">
+          <canvas id="canvas" width="1280" height="720"></canvas
+          ><video id="movie" playsinline controls hidden></video
+          ><span id="badge">MUESTRA</span>
+        </div>
+        <div id="player" hidden>
+          <button id="play">Pausar</button
+          ><input
+            id="scrub"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+            aria-label="Línea de tiempo"
+          /><output id="clock">0.0 s</output>
+        </div>
+        <div class="row bottom">
+          <span id="size"></span>
+          <div class="downloads">
+            <button id="png">↓ PNG</button><button id="gif">↓ GIF</button
+            ><button id="mp4">↓ MP4</button>
+          </div>
+        </div>
+        <div id="status" role="status" aria-live="polite"></div>
+        <div class="row recent">
+          <h2>Proyectos recientes</h2>
+          <button id="all" class="link">Ver todos →</button>
+        </div>
+        <div class="cards" id="latest"></div>
+      </section>
+    </main>
+    <section hidden id="library">
+      <div class="row">
+        <h1>Mis proyectos</h1>
+        <button id="new" class="accent">＋ Nuevo proyecto</button>
+      </div>
+      <p>
+        Guardados en este navegador y este dispositivo. Descarga tus archivos
+        antes de borrar los datos del sitio.
+      </p>
+      <div id="grid" class="cards"></div>
+    </section>
+    <dialog id="settings">
+      <div class="row">
+        <h2>Motores de IA</h2>
+        <button id="close">Cerrar</button>
+      </div>
+      <p id="connection"></p>
+      <h3>01 · Estudio local</h3>
+      <p>
+        Para conectar los motores, ejecuta <strong>INICIAR.bat</strong> en tu
+        computador. Trabaja desde la pestaña local que se abre. La galería local
+        y la de GitHub Pages son independientes.
+      </p>
+      <a href="http://127.0.0.1:3217/" target="_blank" rel="noopener noreferrer"
+        >Abrir estudio local ↗</a
+      >
+      <h3>02 · ComfyUI</h3>
+      <p>
+        Inicia ComfyUI en el puerto 8188 con un modelo compatible. Puedes
+        personalizar los flujos de imagen y video.
+      </p>
+      <h3>03 · Replicate</h3>
+      <p>
+        La nube es opcional y puede generar cargos. Configura la variable de
+        entorno REPLICATE_API_TOKEN en el servidor. Nunca pegues claves en una
+        descripción.
+      </p>
+      <a
+        href="https://github.com/venzulove-collab/actitud-deportiva-online/blob/main/ai-studio/GUIA.md"
+        target="_blank"
+        rel="noopener"
+        >Guía de instalación y uso ↗</a
+      ><button id="refresh">Comprobar conexión</button>
+    </dialog>
+    <script type="module" src="studio.js"></script>
+  </body>
+</html>
